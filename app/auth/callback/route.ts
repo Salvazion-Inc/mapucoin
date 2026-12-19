@@ -80,11 +80,20 @@ export async function GET(req: Request) {
   const db = getSupabase();
   if (db) {
     try {
-      await db.from("profiles").upsert({
-        id: user.id,
-        full_name: user.name,
-        role: "client",
-      });
+      const { data: existing } = await db
+        .from("profiles")
+        .select("id")
+        .eq("id", user.id)
+        .maybeSingle();
+      if (existing) {
+        await db.from("profiles").update({ full_name: user.name }).eq("id", user.id);
+      } else {
+        await db.from("profiles").insert({
+          id: user.id,
+          full_name: user.name,
+          role: "client",
+        });
+      }
     } catch {
       /* optional */
     }

@@ -50,6 +50,8 @@ MAPUCOIN_PLATFORM_FEE_BPS=1200
 
 Mapucoin comparte el proyecto Supabase de Kaenz (`mqkyzkrpoinbvclxurfg`). Las reservas van a `bookings`, el perfil a `profiles` (roles `client` / `owner`) y los partners a `applications`. `supabase/schema.sql` documenta el modelo propio si se separa el proyecto.
 
+El rol de perfil no se elige en `/app/cuenta` ni en `PUT /api/profile`. Un viajero no puede autoasignarse `partner` / `owner` / `admin`. Tras desplegar el arreglo de la app, corre a mano `supabase/profile-role-lock.sql` en el editor SQL de Supabase para que la clave anon/authenticated tampoco pueda cambiar `profiles.role` por PostgREST. No lo aplica CI. Rollback: `supabase/rollback/profile-role-lock.sql`.
+
 Google entra por el provider ya activo en ese proyecto Supabase (mismo cliente Cloud que Kaenz). Guía: `docs/auth-google.md`.
 
 Sin Supabase, login/signup siguen funcionando en local (cookie de sesión). Sin `XAI_API_KEY`, el planificador usa el itinerario de catálogo. Sin Stripe, la reserva muestra error hasta configurar la clave.

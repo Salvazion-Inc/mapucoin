@@ -40,6 +40,14 @@ export function dbRole(role: ProfileRole) {
   return role === "partner" ? "owner" : "client";
 }
 
+/**
+ * Role is assigned by signup defaults and privileged admin/service-role writes.
+ * Self-service profile updates keep the stored role and ignore the request body.
+ */
+export function roleForSelfServiceUpdate(current: ProfileRole): ProfileRole {
+  return current === "partner" ? "partner" : "traveler";
+}
+
 export function parseInstagram(value: string): string | "invalid" {
   const raw = value.trim();
   if (!raw) return "";

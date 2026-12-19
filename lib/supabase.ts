@@ -37,11 +37,20 @@ export async function ensureSupabaseUser(email: string, name: string) {
           })
         ).data.user?.id;
     if (!id) return null;
-    await admin.from("profiles").upsert({
-      id,
-      full_name: name,
-      role: "client",
-    });
+    const { data: existing } = await admin
+      .from("profiles")
+      .select("id")
+      .eq("id", id)
+      .maybeSingle();
+    if (existing) {
+      await admin.from("profiles").update({ full_name: name }).eq("id", id);
+    } else {
+      await admin.from("profiles").insert({
+        id,
+        full_name: name,
+        role: "client",
+      });
+    }
     return { id, email, name };
   } catch {
     return null;

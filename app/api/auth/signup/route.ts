@@ -77,9 +77,21 @@ export async function POST(req: Request) {
       /* local session still works */
     }
     try {
-      await supabase
+      const { data: existing } = await supabase
         .from("profiles")
-        .upsert({ id, full_name: name, email, role: "traveler" });
+        .select("id")
+        .eq("id", id)
+        .maybeSingle();
+      if (existing) {
+        await supabase
+          .from("profiles")
+          .update({ full_name: name, email })
+          .eq("id", id);
+      } else {
+        await supabase
+          .from("profiles")
+          .insert({ id, full_name: name, email, role: "traveler" });
+      }
     } catch {
       /* optional */
     }

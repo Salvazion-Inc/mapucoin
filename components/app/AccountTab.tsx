@@ -6,7 +6,6 @@ import { at } from "@/lib/app-copy";
 import { formatCLP, getBySlug } from "@/lib/catalog";
 import { useLocale } from "@/lib/locale-context";
 import { useLocation } from "@/lib/location";
-import { PROFILE_ROLES, type ProfileRole } from "@/lib/profile";
 import { useProfile } from "@/lib/profile-store";
 import { disableBiometric } from "@/lib/auth/biometric";
 import { BiometricControl } from "@/components/auth/BiometricControl";
@@ -37,7 +36,6 @@ export function AccountTab({
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
-  const [role, setRole] = useState<ProfileRole>("traveler");
   const [instagram, setInstagram] = useState("");
   const [city, setCity] = useState("");
   const [status, setStatus] = useState<"idle" | "saving" | "ok" | "err">("idle");
@@ -49,7 +47,6 @@ export function AccountTab({
     setFullName(profile.fullName);
     setEmail(profile.email);
     setPhone(profile.phone);
-    setRole(profile.role || "traveler");
     setInstagram(profile.instagram ? `@${profile.instagram}` : "");
     setCity(profile.city || (located ? here.label : ""));
   }, [profile, located, here.label]);
@@ -72,7 +69,7 @@ export function AccountTab({
         fullName,
         email,
         phone,
-        role,
+        role: profile?.role || "traveler",
         instagram,
         city,
         cityLat: located ? here.lat : profile?.cityLat ?? null,
@@ -157,23 +154,12 @@ export function AccountTab({
             placeholder="@mapucoin"
           />
         </label>
-        <fieldset>
-          <legend className="text-sm font-medium">{a.account.role}</legend>
-          <div className="mt-2 flex gap-2">
-            {PROFILE_ROLES.map((r) => (
-              <button
-                key={r}
-                type="button"
-                onClick={() => setRole(r)}
-                className={`rounded-full px-3 py-1.5 text-sm ${
-                  role === r ? "bg-gold-deep text-white" : "border border-gold/30 text-sand"
-                }`}
-              >
-                {a.account.roles[r]}
-              </button>
-            ))}
-          </div>
-        </fieldset>
+        <div>
+          <p className="text-sm font-medium">{a.account.role}</p>
+          <p className="mt-2 inline-flex rounded-full bg-gold-deep px-3 py-1.5 text-sm text-white">
+            {a.account.roles[profile?.role || "traveler"]}
+          </p>
+        </div>
         {status === "ok" ? (
           <p className="text-sm text-gold">{a.account.saved}</p>
         ) : null}

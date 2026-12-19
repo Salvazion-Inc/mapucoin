@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import {
-  dbRole,
   emptyProfile,
   parseInstagram,
   parseRole,
@@ -8,6 +7,7 @@ import {
   profileCookie,
   publicProfile,
   readProfileMap,
+  roleForSelfServiceUpdate,
   sanitizeProfile,
   signProfileMap,
 } from "@/lib/profile";
@@ -58,7 +58,9 @@ async function loadProfile(req: Request, userId: string, fallbackEmail: string) 
             emailVerified: false,
           }),
         );
-        return local ? { ...fromDb, ...sanitizeProfile(local, fromDb) } : fromDb;
+        if (!local) return fromDb;
+        // Cookie may hold name/phone/city; role always comes from the database.
+        return { ...sanitizeProfile(local, fromDb), role: fromDb.role };
       }
     } catch {
       /* cookie profile still works */
@@ -100,7 +102,8 @@ export async function PUT(req: Request) {
     return NextResponse.json({ error: "email" }, { status: 400 });
   }
 
-  const role = parseRole(body.role || current.role);
+  // Ignore body.role (partner/owner/admin/…). Users cannot self-assign a role.
+  const role = roleForSelfServiceUpdate(current.role);
   const instagram = parseInstagram(String(body.instagram ?? current.instagram));
   if (instagram === "invalid") {
     return NextResponse.json({ error: "instagram" }, { status: 400 });
@@ -132,12 +135,29 @@ export async function PUT(req: Request) {
   const supabase = getSupabase();
   if (supabase) {
     try {
-      await supabase.from("profiles").upsert({
-        id: user.id,
-        full_name: fullName,
-        phone,
-        role: dbRole(role),
-      });
+      // Never write role from this user-facing endpoint. Privileged grants stay
+      // on service-role/admin paths; omitting role leaves an existing owner row.
+      const { data: existing } = await supabase
+        .from("profiles")
+        .select("id")
+        .eq("id", user.id)
+        .maybeSingle();
+      if (existing) {
+        await supabase
+          .from("profiles")
+          .update({
+            full_name: fullName,
+            phone,
+          })
+          .eq("id", user.id);
+      } else {
+        await supabase.from("profiles").insert({
+          id: user.id,
+          full_name: fullName,
+          phone,
+          role: "traveler",
+        });
+      }
     } catch {
       /* cookie is enough */
     }

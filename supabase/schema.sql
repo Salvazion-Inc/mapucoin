@@ -107,20 +107,26 @@ alter table public.partners enable row level security;
 alter table public.bookings enable row level security;
 alter table public.profiles enable row level security;
 
+-- Dedicated Mapucoin project: profiles are written by the service role only.
+-- The shared Kaenz project may already have different policies; apply
+-- supabase/profile-role-lock.sql there instead of replacing Kaenz policies.
 drop policy if exists "service upsert profiles" on public.profiles;
 create policy "service upsert profiles"
   on public.profiles for insert
+  to service_role
   with check (true);
 
 drop policy if exists "service update profiles" on public.profiles;
 create policy "service update profiles"
   on public.profiles for update
+  to service_role
   using (true)
   with check (true);
 
 drop policy if exists "service select profiles" on public.profiles;
 create policy "service select profiles"
   on public.profiles for select
+  to service_role
   using (true);
 
 drop policy if exists "public insert partners" on public.partners;
